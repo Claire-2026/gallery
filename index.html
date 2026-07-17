@@ -186,11 +186,23 @@
             min-height: 1.2em;
         }
 
-        #global-logo {
-            position: fixed; right: 24px; bottom: 10px;
-            width: 200px; height: auto; opacity: 1; z-index: 999;
-            pointer-events: none;
-            filter: drop-shadow(0 0 10px rgba(249,248,247,0.12));
+         #global-logo {
+    position: fixed; 
+    right: 24px; 
+    bottom: 10px;
+    width: 200px; 
+    height: auto; 
+    opacity: 1; 
+    z-index: 999;
+    pointer-events: none;
+
+    
+    filter: 
+        invert(1)              /* 颜色反转：黑变白，白变黑 */
+        brightness(2)          /* 亮度翻倍 */
+        contrast(200%)         /* 对比度拉满，让边缘更清晰 */
+        drop-shadow(0 0 15px rgba(255, 255, 255, 0.8)); /* 强烈的白色辉光 */
+        
         }
     </style>
 </head>

@@ -6,7 +6,7 @@ const artworkTitles = {
     "CX-04.jpg": "Winter -4",
     "CX-05.jpg": "Winter -5",
     "CX-06.jpg": "Winter -6",
-    "CX-07.jpg": "Winter -7",
+    "CX-07.png": "Winter -7",
     "CX-08.jpg": "By the sea",
 
     // Ding Zhiqing
@@ -223,7 +223,7 @@ const galleryData = [
  "CX-04.jpg",
  "CX-05.jpg",
  "CX-06.jpg",
- "CX-07.jpg",
+ "CX-07.png",
  "CX-08.jpg",
 
     ] }, { name: "Ding Zhiqing", path: "images/Ding Zhiqing/", works: ["DZQ-01.jpg",

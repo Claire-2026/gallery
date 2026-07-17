@@ -294,7 +294,7 @@ const galleryData = [
  ] }, { name: "Ren Jie", path: "images/Ren Jie/", works: ["RJ-01.jpg",
  "RJ-02.jpg",
 
- ] }, { name: "Shao Qiongqiong", path: "images/Shao Qiongqiong/", works: ["SQQ-01.JPG",
+ ] }, { name: "Shao Qiongqiong", path: "images/Shao QIONGQIONG/", works: ["SQQ-01.JPG",
  "SQQ-02.JPG",
  "SQQ-03.JPG",
  "SQQ-04.JPG",

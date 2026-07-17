@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-gallery.png">
+<link rel="manifest" href="manifest.json">
+    <title>Meridian Art Space</title>
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --text-color: #f0f0f0;
+            --accent-color: #8b7355;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            background-color: var(--bg-color); 
+            color: var(--text-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+            overflow: hidden; height: 100vh;
+        }
+
+        .view { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0; visibility: hidden;
+            transition: opacity 0.6s ease, visibility 0.6s;
+        }
+        .view.active { opacity: 1; visibility: visible; }
+
+        /* ===== 封面墙 ===== */
+        #grid-view {
+            position: fixed; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 5vh 4vw; background-color: #0a0a0a;
+        }
+        .grid-header {
+            text-align: center; margin-bottom: 3vh; padding: 15px 4vw;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            width: 100%; max-width: 900px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header-content { flex: 1; text-align: center; }
+        .grid-header h1 {
+            font-size: clamp(22px, 4vw, 36px);
+            font-weight: 300; letter-spacing: clamp(3px, 0.8vw, 6px);
+            color: #F5F5F5; margin-bottom: 0.8vh;
+        }
+        .grid-header .subtitle {
+            font-size: clamp(10px, 1.5vw, 13px);
+            color: #888; letter-spacing: 1px;
+        }
+        .global-play-btn {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: rgba(255,255,255,0.1); border: none;
+            color: white; font-size: 16px;
+            cursor: pointer; display: flex;
+            justify-content: center; align-items: center;
+        }
+        .artist-grid {
+            display: flex; justify-content: center; gap: 6vw;
+            width: 100%; max-width: 900px;
+        }
+        .artist-column { list-style: none; flex: 1; max-width: 380px; }
+        .artist-column li {
+            padding: clamp(10px, 1.2vh, 18px) 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            cursor: pointer; display: flex; align-items: baseline; gap: 12px;
+            position: relative;
+        }
+        .artist-column li::before {
+            content: ''; position: absolute; left: -12px; top: 50%;
+            transform: translateY(-50%); width: 0; height: 60%;
+            background: #8B7355; transition: width 0.3s ease-out;
+        }
+        .artist-column li:active::before { width: 2px; }
+        .artist-index { font-size: clamp(10px, 1.2vw, 12px); color: #666; min-width: 22px; text-align: right; }
+        .artist-name { font-size: clamp(15px, 2vw, 20px); color: #F5F5F5; flex: 1; }
+        .artist-meta { font-size: clamp(10px, 1.2vw, 12px); color: #8B7355; }
+        @media (max-width: 768px) {
+            .artist-grid { flex-direction: column; }
+            #grid-view { padding: 4vh 6vw; }
+        }
+
+        /* ===== 作品页 ===== */
+        #slideshow-view { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        #slideshow-container {
+            width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer;
+        }
+        #slide-image {
+            max-width: 88vw; max-height: 78vh;
+            object-fit: contain; opacity: 0;
+            transition: opacity 0.4s ease-in-out;
+            cursor: grab;
+        }
+
+        /* ===== 顶部栏（含作品名）===== */
+        #top-bar {
+            position: absolute; top: 0; left: 0; width: 100%;
+            padding: 15px 20px; display: flex; justify-content: space-between;
+            align-items: center; z-index: 10;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%);
+            transition: opacity 0.5s;
+        }
+        #top-bar.hidden { opacity: 0; pointer-events: none; }
+
+        #back-btn {
+            font-size: 16px; letter-spacing: 1px;
+            background: none; border: 1px solid rgba(255,255,255,0.3);
+            color: white; padding: 8px 16px; border-radius: 20px;
+            cursor: pointer; flex-shrink: 0;
+        }
+
+        /* 👇 顶部正中间作品名 */
+        /* 👇 顶部正中间的作品名（真正居中版） */
+#artwork-title-top {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%); /* 关键：几何中心对齐 */
+    
+    text-align: center;
+    font-size: 14px;
+    font-style: italic;
+    color: #ccc;
+    letter-spacing: 0.5px;
+    
+    /* 限制最大宽度，防止贴到两边按钮 */
+    max-width: calc(100% - 140px); 
+    padding: 0 10px;
+    
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    
+    min-height: 1.2em;
+    transition: opacity 0.5s ease;
+    z-index: 1; /* 确保在背景之上，但在按钮之下 */
+}
+
+/* 隐藏时同步消失 */
+#top-bar.hidden #artwork-title-top {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* 竖屏适配 */
+@media (max-width: 768px) {
+    #artwork-title-top {
+        font-size: 13px;
+        max-width: calc(100% - 110px); /* 手机端按钮更小，留白少一点 */
+    }
+}
+
+        .play-btn-wrapper { position: relative; width: 44px; height: 44px; flex-shrink: 0; }
+        .play-btn {
+            position: absolute; width: 44px; height: 44px; border-radius: 50%;
+            background: rgba(255,255,255,0.1); border: none;
+            color: white; font-size: 16px;
+            cursor: pointer; display: flex;
+            justify-content: center; align-items: center;
+            transition: opacity 0.15s ease;
+        }
+        .play-btn.hidden { display: none !important; }
+
+        /* ===== 底部栏（已移除作品名）===== */
+        #info-bar {
+            position: absolute; bottom: 0; left: 0; width: 100%;
+            padding: 14px 20px; /* 收紧间距 */
+            text-align: center;
+            background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%);
+            transition: opacity 0.5s;
+        }
+        #info-bar.hidden { opacity: 0; pointer-events: none; }
+
+        #artist-name-title {
+            font-size: 16px; font-weight: 500;
+            margin-bottom: 4px; /* 微调 */
+            min-height: 1.2em;
+        }
+        #image-counter {
+            font-size: 13px; color: #888;
+            min-height: 1.2em;
+        }
+
+        #global-logo {
+            position: fixed; right: 24px; bottom: 10px;
+            width: 200px; height: auto; opacity: 1; z-index: 999;
+            pointer-events: none;
+            filter: drop-shadow(0 0 10px rgba(249,248,247,0.12));
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 封面墙 -->
+    <div id="grid-view" class="view active">
+        <div class="grid-header">
+            <div class="header-content">
+                <h1>Artists</h1>
+                <p class="subtitle">Meridian Art Space</p>
+            </div>
+            <button id="global-play-btn" class="global-play-btn">▶︎</button>
+        </div>
+        <div class="artist-grid">
+            <ul id="artist-list-left" class="artist-column"></ul>
+            <ul id="artist-list-right" class="artist-column"></ul>
+        </div>
+    </div>
+
+    <!-- 作品页 -->
+    <div id="slideshow-view" class="view">
+        <div id="top-bar">
+            <button id="back-btn">‹ Back</button>
+            <!-- 顶部作品名 -->
+            <div id="artwork-title-top"></div>
+            <div class="play-btn-wrapper">
+                <button id="global-play-btn-slideshow" class="play-btn hidden">⏸︎</button>
+                <button id="single-play-btn" class="play-btn hidden">⏸︎</button>
+            </div>
+        </div>
+
+        <div id="slideshow-container">
+            <img id="slide-image" src="" alt="">
+        </div>
+
+        <!-- 底部栏（无作品名） -->
+        <div id="info-bar">
+            <div id="artist-name-title"></div>
+            <div id="image-counter"></div>
+        </div>
+    </div>
+
+    <img id="global-logo" src="images/logo.png" alt="gallery LOGO">
+
+    <script src="data.js"></script>
+    <script>
+        const gridView = document.getElementById('grid-view');
+        const slideshowView = document.getElementById('slideshow-view');
+        const slideImage = document.getElementById('slide-image');
+        const backBtn = document.getElementById('back-btn');
+        const globalPlayBtnCover = document.getElementById('global-play-btn');
+        const globalPlayBtnSlideshow = document.getElementById('global-play-btn-slideshow');
+        const singlePlayBtn = document.getElementById('single-play-btn');
+        const artistNameTitle = document.getElementById('artist-name-title');
+        const artworkTitleTop = document.getElementById('artwork-title-top');
+        const imageCounter = document.getElementById('image-counter');
+        const topBar = document.getElementById('top-bar');
+        const infoBar = document.getElementById('info-bar');
+        const slideshowContainer = document.getElementById('slideshow-container');
+
+        let currentArtistIndex = 0;
+        let currentImageIndex = 0;
+        let isSinglePlaying = true;
+        let singleTimer = null;
+        let isGlobalPlaying = false;
+        let globalTimer = null;
+        let globalCurrentIndex = 0;
+        let allGlobalWorks = [];
+        let uiHideTimer = null;
+
+        function switchPlayButton(mode) {
+            globalPlayBtnCover.classList.add('hidden');
+            globalPlayBtnSlideshow.classList.add('hidden');
+            singlePlayBtn.classList.add('hidden');
+            if (mode === 'cover') globalPlayBtnCover.classList.remove('hidden');
+            if (mode === 'global') {
+                globalPlayBtnSlideshow.classList.remove('hidden');
+                globalPlayBtnSlideshow.textContent = isGlobalPlaying ? '⏸︎' : '▶︎';
+            }
+            if (mode === 'single') {
+                singlePlayBtn.classList.remove('hidden');
+                singlePlayBtn.textContent = isSinglePlaying ? '⏸︎' : '▶︎';
+            }
+        }
+
+        function initGrid() {
+            const left = document.getElementById('artist-list-left');
+            const right = document.getElementById('artist-list-right');
+            left.innerHTML = ''; right.innerHTML = '';
+
+            const sorted = [...galleryData].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
+            const mid = Math.ceil(sorted.length/2);
+            const leftArtists = sorted.slice(0,mid);
+            const rightArtists = sorted.slice(mid);
+
+            leftArtists.forEach((a,i)=>{
+                const li = document.createElement('li');
+                li.dataset.index = galleryData.findIndex(x=>x.name===a.name);
+                li.innerHTML = `<span class="artist-index">${String(i+1).padStart(2,'0')}</span><span class="artist-name">${a.name}</span><span class="artist-meta">· ${a.works.length}</span>`;
+                left.appendChild(li);
+                li.onclick = ()=>enterSlideshow(li.dataset.index);
+            });
+            rightArtists.forEach((a,i)=>{
+                const li = document.createElement('li');
+                li.dataset.index = galleryData.findIndex(x=>x.name===a.name);
+                li.innerHTML = `<span class="artist-index">${String(leftArtists.length+i+1).padStart(2,'0')}</span><span class="artist-name">${a.name}</span><span class="artist-meta">· ${a.works.length}</span>`;
+                right.appendChild(li);
+                li.onclick = ()=>enterSlideshow(li.dataset.index);
+            });
+
+            allGlobalWorks = [];
+            sorted.forEach(artist=>{
+                const ai = galleryData.findIndex(x=>x.name===artist.name);
+                artist.works.forEach(w=>{
+                    allGlobalWorks.push({artistIndex:ai, imageIndex:artist.works.indexOf(w), fileName:w});
+                });
+            });
+
+            switchPlayButton('cover');
+        }
+
+        function enterSlideshow(idx) {
+            currentArtistIndex = idx; currentImageIndex = 0;
+            gridView.classList.remove('active');
+            slideshowView.classList.add('active');
+            if (isGlobalPlaying) switchPlayButton('global');
+            else { switchPlayButton('single'); resetSingleTimer(); }
+            showImage();
+            showUI();
+        }
+
+        function backToGrid() {
+            clearInterval(singleTimer); clearInterval(globalTimer); clearTimeout(uiHideTimer);
+            switchPlayButton('cover');
+            if (isGlobalPlaying) { isGlobalPlaying=false; globalCurrentIndex=0; }
+            slideshowView.classList.remove('active');
+            gridView.classList.add('active');
+        }
+
+        function showImage() {
+            const artist = galleryData[currentArtistIndex];
+            const imageName = artist.works[currentImageIndex];
+            const imagePath = artist.path + imageName;
+
+            // 立即更新文字（防卡顿）
+            artistNameTitle.textContent = artist.name;
+            const title = artworkTitles?.[imageName] || imageName.replace(/\.(jpg|jpeg|png|gif)$/i,'');
+            artworkTitleTop.textContent = title;
+
+            if (isGlobalPlaying) {
+                imageCounter.textContent = `${globalCurrentIndex+1} / ${allGlobalWorks.length}`;
+            } else {
+                imageCounter.textContent = `${currentImageIndex+1} / ${artist.works.length}`;
+            }
+
+            slideImage.style.opacity = '0';
+            const img = new Image();
+            img.src = imagePath;
+            img.onload = ()=>{
+                let w=img.naturalWidth, h=img.naturalHeight;
+                const minW=800;
+                if (w<minW){ const s=minW/w; w*=s; h*=s; }
+                if (w>window.innerWidth*0.88){ const s=window.innerWidth*0.88/w; w*=s; h*=s; }
+                if (h>window.innerHeight*0.78){ const s=window.innerHeight*0.78/h; w*=s; h*=s; }
+                slideImage.width=w; slideImage.height=h;
+                slideImage.src=imagePath;
+                requestAnimationFrame(()=>slideImage.style.opacity='1');
+            };
+        }
+
+        function resetSingleTimer(){ clearInterval(singleTimer); if(isSinglePlaying&&!isGlobalPlaying) singleTimer=setInterval(nextSingleImage,4000); }
+        function nextSingleImage(){ if(isGlobalPlaying)return; const a=galleryData[currentArtistIndex]; currentImageIndex=(currentImageIndex+1)%a.works.length; showImage(); }
+        function prevSingleImage(){ if(isGlobalPlaying)return; const a=galleryData[currentArtistIndex]; currentImageIndex=(currentImageIndex-1+a.works.length)%a.works.length; showImage(); }
+        function toggleSinglePlay(){ isSinglePlaying=!isSinglePlaying; singlePlayBtn.textContent=isSinglePlaying?'⏸︎':'▶︎'; resetSingleTimer(); showUI(); }
+
+        function toggleGlobalPlay(){
+            isGlobalPlaying=!isGlobalPlaying;
+            if(isGlobalPlaying){
+                if(!slideshowView.classList.contains('active')){
+                    const f=allGlobalWorks[0];
+                    currentArtistIndex=f.artistIndex; currentImageIndex=f.imageIndex;
+                    gridView.classList.remove('active'); slideshowView.classList.add('active'); showImage();
+                }
+                resetGlobalTimer(); switchPlayButton('global');
+            } else { clearInterval(globalTimer); globalPlayBtnCover.textContent='▶︎'; globalPlayBtnSlideshow.textContent='▶︎'; }
+            showUI();
+        }
+        function resetGlobalTimer(){ clearInterval(globalTimer); if(isGlobalPlaying) globalTimer=setInterval(nextGlobalImage,4000); }
+        function nextGlobalImage(){
+            globalCurrentIndex++;
+            if(globalCurrentIndex>=allGlobalWorks.length){ isGlobalPlaying=false; clearInterval(globalTimer); backToGrid(); return; }
+            const w=allGlobalWorks[globalCurrentIndex];
+            currentArtistIndex=w.artistIndex; currentImageIndex=w.imageIndex;
+            imageCounter.textContent=`${globalCurrentIndex+1}/${allGlobalWorks.length}`;
+            showImage();
+        }
+        function prevGlobalImage(){
+            globalCurrentIndex--; if(globalCurrentIndex<0)return;
+            const w=allGlobalWorks[globalCurrentIndex];
+            currentArtistIndex=w.artistIndex; currentImageIndex=w.imageIndex;
+            imageCounter.textContent=`${globalCurrentIndex+1}/${allGlobalWorks.length}`;
+            showImage(); resetGlobalTimer();
+        }
+
+        function showUI(){
+            topBar.classList.remove('hidden'); infoBar.classList.remove('hidden');
+            clearTimeout(uiHideTimer);
+            uiHideTimer=setTimeout(()=>{ topBar.classList.add('hidden'); infoBar.classList.add('hidden'); }, 2500);
+        }
+
+        backBtn.onclick = backToGrid;
+        globalPlayBtnCover.onclick=e=>{e.stopPropagation();toggleGlobalPlay();};
+        globalPlayBtnSlideshow.onclick=e=>{e.stopPropagation();toggleGlobalPlay();};
+        singlePlayBtn.onclick=e=>{e.stopPropagation();toggleSinglePlay();};
+
+        slideshowContainer.onclick = e=>{
+            const w=window.innerWidth;
+            if(e.clientX>w*0.75){ isGlobalPlaying?nextGlobalImage():nextSingleImage(); }
+            else if(e.clientX<w*0.25){ isGlobalPlaying?prevGlobalImage():prevSingleImage(); }
+            else {
+                if(topBar.classList.contains('hidden')) showUI();
+                else { topBar.classList.add('hidden'); infoBar.classList.add('hidden'); clearTimeout(uiHideTimer); }
+            }
+        };
+
+        window.onresize = ()=>{ if(slideshowView.classList.contains('active')) showImage(); };
+        window.addEventListener('DOMContentLoaded', initGrid);
+    </script>
+</body>
+</html>
